@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>圈子管理 - 群聊</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;font-size:14px;color:#333;background:#f5f6fa;min-height:100vh;}
+
+/* 顶部 */
+.topbar{height:48px;background:#fff;border-bottom:1px solid #e4e6eb;display:flex;align-items:center;padding:0 20px;position:fixed;top:0;left:0;right:0;z-index:200;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.brand{display:flex;align-items:center;gap:8px;margin-right:28px;}
+.brand-icon{width:26px;height:26px;border-radius:6px;background:#1677ff;color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.brand-name{font-size:13px;color:#555;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;}
+.top-nav{display:flex;align-items:stretch;height:48px;}
+.top-nav a{display:flex;align-items:center;padding:0 12px;font-size:14px;color:#555;text-decoration:none;border-bottom:2px solid transparent;transition:all .15s;}
+.top-nav a:hover{color:#1677ff;}
+.top-nav a.active{color:#1677ff;border-bottom-color:#1677ff;font-weight:500;}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:16px;}
+.ai-btn{display:flex;align-items:center;gap:5px;background:#f0f7ff;color:#1677ff;padding:5px 12px;border-radius:4px;font-size:13px;cursor:pointer;border:1px solid #bae0ff;}
+.u-av{width:28px;height:28px;border-radius:50%;background:#ff7a45;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:500;}
+
+/* 左侧一级 */
+.sl{width:156px;background:#fff;border-right:1px solid #e4e6eb;position:fixed;top:48px;bottom:0;left:0;overflow-y:auto;padding:10px 0;}
+.sl-group{padding:10px 16px 4px;font-size:12px;color:#aaa;font-weight:500;display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
+.sl-item{display:flex;align-items:center;gap:6px;padding:7px 16px 7px 24px;font-size:13px;color:#555;cursor:pointer;text-decoration:none;transition:all .12s;white-space:nowrap;}
+.sl-item:hover{color:#1677ff;background:#f0f5ff;}
+.sl-item.active{color:#1677ff;background:#e8f0fe;font-weight:500;}
+.sl-item .rdot{width:6px;height:6px;border-radius:50%;background:#ff4d4f;display:inline-block;margin-left:2px;}
+.sl-div{height:1px;background:#f0f0f0;margin:6px 0;}
+
+/* 左侧二级 */
+.sr{width:88px;background:#fff;border-right:1px solid #e4e6eb;position:fixed;top:48px;bottom:0;left:156px;overflow-y:auto;padding:8px 0;}
+.sr-item{display:block;padding:8px 12px;font-size:13px;color:#555;cursor:pointer;text-decoration:none;white-space:nowrap;transition:all .12s;}
+.sr-item:hover{color:#1677ff;background:#f0f5ff;}
+.sr-item.active{color:#1677ff;background:#e8f0fe;font-weight:500;border-right:2px solid #1677ff;}
+.sr-item .bnew{font-size:10px;background:#ff4d4f;color:#fff;padding:0 4px;border-radius:8px;margin-left:3px;vertical-align:1px;}
+.sr-item .bdot{width:6px;height:6px;border-radius:50%;background:#ff4d4f;display:inline-block;margin-left:3px;vertical-align:2px;}
+.sr-div{height:1px;background:#f0f0f0;margin:4px 8px;}
+
+/* 主内容 */
+.main{margin-left:244px;margin-top:48px;}
+
+/* 面包屑 */
+.bc{padding:9px 24px;font-size:13px;color:#999;background:#fff;border-bottom:1px solid #eee;display:flex;align-items:center;gap:5px;}
+.bc a{color:#999;text-decoration:none;}
+.bc .sep{color:#ddd;}
+.bc .cur{color:#555;}
+
+/* 圈子头 */
+.ch{padding:14px 24px;background:#fff;display:flex;align-items:center;gap:16px;border-bottom:1px solid #eee;}
+.ch-cover{width:72px;height:54px;border-radius:6px;background:linear-gradient(135deg,#a8edea,#fed6e3);flex-shrink:0;}
+.ch-info h2{font-size:17px;font-weight:500;color:#222;margin-bottom:5px;}
+.ch-info .meta{font-size:13px;color:#999;display:flex;align-items:center;gap:14px;}
+.online{color:#52c41a;display:flex;align-items:center;gap:4px;}
+.online::before{content:'';width:6px;height:6px;border-radius:50%;background:#52c41a;flex-shrink:0;}
+.ch-acts{margin-left:auto;display:flex;gap:8px;}
+.btn{padding:5px 14px;border-radius:4px;font-size:13px;cursor:pointer;border:1px solid #d9d9d9;background:#fff;color:#555;display:inline-flex;align-items:center;gap:5px;transition:all .15s;line-height:1.5;white-space:nowrap;}
+.btn:hover{border-color:#1677ff;color:#1677ff;}
+.btn-d{color:#ff4d4f !important;}
+.btn-d:hover{border-color:#ff4d4f;}
+
+/* ══ 功能介绍页 ══ */
+.intro-wrap{background:#fff;}
+
+.intro-hd{display:flex;align-items:flex-start;justify-content:space-between;padding:24px 36px 20px;border-bottom:1px solid #f0f0f0;}
+.intro-hd-left{display:flex;align-items:flex-start;gap:14px;}
+.intro-icon{width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,#64b5f6,#1565c0);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.intro-icon svg{width:26px;height:26px;color:#fff;}
+.intro-hd-text h1{font-size:20px;font-weight:600;color:#1a1a1a;margin-bottom:6px;}
+.intro-hd-text p{font-size:13px;color:#888;line-height:1.7;max-width:560px;}
+.intro-cta-btn{background:#1677ff;color:#fff;border:none;border-radius:6px;padding:9px 22px;font-size:14px;cursor:pointer;font-family:inherit;white-space:nowrap;flex-shrink:0;transition:background .15s;}
+.intro-cta-btn:hover{background:#4096ff;}
+
+.feat-section{padding:22px 36px 18px;}
+.feat-label{font-size:14px;font-weight:600;color:#222;margin-bottom:14px;}
+.feat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;}
+.feat-item{display:flex;align-items:flex-start;gap:12px;}
+.feat-item-icon{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.feat-item-icon svg{width:22px;height:22px;color:#fff;}
+.fi-orange{background:linear-gradient(135deg,#ffb74d,#ff7043);}
+.fi-blue{background:linear-gradient(135deg,#64b5f6,#1565c0);}
+.fi-teal{background:linear-gradient(135deg,#4db6ac,#00695c);}
+.fi-green{background:linear-gradient(135deg,#81c784,#2e7d32);}
+.feat-item-text h4{font-size:14px;font-weight:600;color:#222;margin-bottom:4px;}
+.feat-item-text p{font-size:12px;color:#999;line-height:1.65;}
+
+.big-title{text-align:center;padding:18px 36px 22px;font-size:22px;font-weight:700;color:#1a1a1a;}
+
+/* 流程箭头 */
+.flow-row{display:flex;align-items:center;padding:0 60px 22px;}
+.arrow-seg{flex:1;height:44px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:600;color:#fff;}
+.arrow-seg .ico{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.arrow-seg .ico svg{width:13px;height:13px;color:#fff;}
+.a1{background:linear-gradient(90deg,#5bc8fb,#4aa8e0);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%);}
+.a2{background:linear-gradient(90deg,#4baee0,#2196f3);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%,16px 50%);margin-left:-1px;}
+.a3{background:linear-gradient(90deg,#5dd4a8,#3ab88a);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%,16px 50%);margin-left:-1px;}
+.a4{background:linear-gradient(90deg,#ffcb6b,#f5a623);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%,16px 50%);margin-left:-1px;}
+.a5{background:linear-gradient(90deg,#ff9f68,#f06a20);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%,16px 50%);margin-left:-1px;}
+
+/* 示意图 */
+.diagram-row{display:flex;align-items:center;justify-content:center;padding:0 36px 36px;gap:16px;}
+.diag-mid-arrow{display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;}
+.diag-mid-arrow span{font-size:11px;color:#90a4ae;}
+.diag-mid-arrow svg{width:22px;height:22px;color:#b0bec5;}
+
+.diag-user{background:linear-gradient(135deg,#e3f2fd,#bbdefb);border:2px solid #64b5f6;border-radius:14px;padding:18px 16px;width:210px;}
+.diag-user-title{font-size:12px;font-weight:600;color:#1565c0;margin-bottom:12px;display:flex;align-items:center;gap:5px;}
+.diag-user-title svg{width:14px;height:14px;}
+.user-step{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.user-step-num{width:20px;height:20px;border-radius:50%;background:#1677ff;color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.user-step-text{font-size:12px;color:#1565c0;font-weight:500;}
+.user-step-arrow{text-align:center;color:#42a5f5;font-size:14px;margin-left:28px;margin-bottom:4px;}
+.user-badge{background:linear-gradient(135deg,#42a5f5,#1976d2);border-radius:8px;padding:8px 12px;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;margin-top:10px;}
+.user-badge svg{width:15px;height:15px;flex-shrink:0;}
+
+.diag-chat{background:linear-gradient(135deg,#e8f5e9,#c8e6c9);border:2px solid #66bb6a;border-radius:14px;padding:16px;width:240px;}
+.diag-chat-title{font-size:12px;font-weight:600;color:#1b5e20;margin-bottom:10px;display:flex;align-items:center;gap:5px;}
+.diag-chat-title svg{width:14px;height:14px;}
+.chat-bubble-wrap{display:flex;flex-direction:column;gap:7px;}
+.chat-bubble{display:flex;align-items:flex-end;gap:6px;}
+.chat-bubble.right{flex-direction:row-reverse;}
+.cb-av{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:600;flex-shrink:0;}
+.cb-av.a{background:#42a5f5;}
+.cb-av.b{background:#66bb6a;}
+.cb-text{background:#fff;border-radius:8px;padding:5px 9px;font-size:11px;color:#333;max-width:130px;line-height:1.5;}
+.chat-bubble.right .cb-text{background:linear-gradient(135deg,#66bb6a,#43a047);color:#fff;}
+.chat-shield{margin-top:8px;background:rgba(255,255,255,0.5);border-radius:6px;padding:5px 8px;font-size:10px;color:#2e7d32;display:flex;align-items:center;gap:4px;}
+.chat-shield svg{width:11px;height:11px;color:#66bb6a;flex-shrink:0;}
+
+.diag-mgmt{background:linear-gradient(135deg,#fff8e1,#ffecb3);border:2px solid #ffb300;border-radius:14px;padding:16px;width:210px;}
+.diag-mgmt-title{font-size:12px;font-weight:600;color:#e65100;margin-bottom:10px;display:flex;align-items:center;gap:5px;}
+.diag-mgmt-title svg{width:14px;height:14px;}
+.mgmt-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.mgmt-cell{background:rgba(255,255,255,0.7);border-radius:8px;padding:10px 6px;text-align:center;}
+.mgmt-cell svg{width:18px;height:18px;color:#ff8f00;display:block;margin:0 auto 4px;}
+.mgmt-cell span{font-size:11px;color:#e65100;font-weight:500;line-height:1.3;display:block;}
+
+.diag-label{font-size:12px;color:#90a4ae;margin-top:8px;text-align:center;display:flex;align-items:center;justify-content:center;gap:4px;}
+.diag-label svg{width:12px;height:12px;}
+
+/* 联系弹窗 - recharge_modal 风格 */
+.modal-mask{position:fixed;inset:0;background:rgba(13,17,23,0.45);display:none;align-items:center;justify-content:center;padding:24px;z-index:1000;backdrop-filter:blur(2px);}
+.modal-mask.show{display:flex;}
+.modal{width:100%;max-width:920px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 24px 64px rgba(13,17,23,0.22),0 8px 16px rgba(13,17,23,0.10);animation:modalIn .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;}
+@keyframes modalIn{from{transform:translateY(12px) scale(0.98);opacity:0;}to{transform:translateY(0) scale(1);opacity:1;}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid #f0f2f5;flex-shrink:0;}
+.modal-title{font-size:16px;font-weight:600;color:#0d1117;display:flex;align-items:center;gap:10px;}
+.modal-title-icon{width:24px;height:24px;border-radius:6px;background:linear-gradient(135deg,#1472FF,#00c6fb);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.modal-title-icon svg{width:13px;height:13px;color:#fff;}
+.modal-close-btn{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#8a94a6;background:transparent;border:none;transition:all .15s;font-size:18px;line-height:1;}
+.modal-close-btn:hover{background:#f5f7fa;color:#0d1117;}
+.modal-intro{padding:28px 36px 20px;text-align:center;}
+.modal-intro h2{font-size:22px;font-weight:700;color:#0d1117;margin-bottom:8px;}
+.modal-intro h2 em{font-style:normal;color:#1472FF;}
+.modal-intro .lede{font-size:13px;color:#5f6b7c;line-height:1.7;max-width:540px;margin:0 auto;}
+.contact-grid{display:grid;grid-template-columns:1fr 1px 1fr;padding:8px 36px 36px;gap:0;align-items:stretch;}
+.divider-vert{background:linear-gradient(180deg,transparent 0%,#e5e7eb 20%,#e5e7eb 80%,transparent 100%);width:1px;}
+.contact-block{display:flex;flex-direction:column;padding:0 28px;}
+.cb-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.cb-num{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;}
+.cb-num.qr{background:#e8f0ff;color:#1472FF;}
+.cb-num.tel{background:#fff5e8;color:#b45309;}
+.cb-title{font-size:16px;font-weight:700;color:#0d1117;}
+.qr-wrap{display:flex;align-items:center;gap:20px;background:linear-gradient(135deg,#f4f8ff 0%,#fafcff 100%);border:1px solid #dce6f7;border-radius:12px;padding:22px;position:relative;flex:1;}
+.qr-wrap::before{content:'';position:absolute;top:12px;right:12px;width:20px;height:20px;border-top:2px solid #1472FF;border-right:2px solid #1472FF;border-radius:0 4px 0 0;opacity:0.5;}
+.qr-wrap::after{content:'';position:absolute;bottom:12px;left:12px;width:20px;height:20px;border-bottom:2px solid #1472FF;border-left:2px solid #1472FF;border-radius:0 0 0 4px;opacity:0.5;}
+.qr-frame{width:130px;height:130px;background:#fff;border-radius:10px;padding:8px;flex-shrink:0;box-shadow:0 4px 14px rgba(20,114,255,0.10),0 0 0 1px rgba(20,114,255,0.08);display:flex;align-items:center;justify-content:center;}
+.qr-frame svg{width:100%;height:100%;display:block;}
+.qr-info{flex:1;min-width:0;}
+.qr-info .label{font-size:11px;color:#8a94a6;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;}
+.qr-info .scan-tip{font-size:13px;font-weight:600;color:#0d1117;line-height:1.5;margin-bottom:10px;}
+.qr-info .scan-tip strong{color:#1472FF;}
+.qr-feat{display:flex;align-items:center;gap:6px;font-size:12px;color:#4b5563;}
+.qr-feat svg{width:13px;height:13px;color:#1472FF;flex-shrink:0;}
+.tel-wrap{background:linear-gradient(135deg,#fffaf2 0%,#fefcf8 100%);border:1px solid #f0e2c8;border-radius:12px;padding:22px;position:relative;flex:1;display:flex;align-items:center;}
+.tel-wrap::before{content:'';position:absolute;top:12px;right:12px;width:20px;height:20px;border-top:2px solid #b45309;border-right:2px solid #b45309;border-radius:0 4px 0 0;opacity:0.4;}
+.tel-wrap::after{content:'';position:absolute;bottom:12px;left:12px;width:20px;height:20px;border-bottom:2px solid #b45309;border-left:2px solid #b45309;border-radius:0 0 0 4px;opacity:0.4;}
+.tel-row{display:flex;align-items:center;gap:14px;width:100%;}
+.tel-icon{width:44px;height:44px;border-radius:11px;background:linear-gradient(135deg,#b45309 0%,#d97706 100%);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 10px rgba(180,83,9,0.25);}
+.tel-icon svg{width:20px;height:20px;color:#fff;}
+.tel-info .label{font-size:11px;color:#8a94a6;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px;}
+.tel-number{font-size:26px;font-weight:700;color:#0d1117;letter-spacing:0.02em;line-height:1.2;}
+.modal-footer{padding:16px 24px;border-top:1px solid #f0f2f5;display:flex;justify-content:flex-end;background:#fafbfc;flex-shrink:0;}
+.btn-default{padding:8px 22px;border-radius:6px;background:#fff;border:1px solid #d1d5db;font-size:13px;color:#0d1117;cursor:pointer;font-family:inherit;transition:all .15s;}
+.btn-default:hover{border-color:#9ca3af;}
+</style>
+</head>
+<body>
+
+<!-- 顶部 -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-icon">现</div>
+    <div class="brand-name">现网蓝悦2号【7978...】</div>
+  </div>
+  <nav class="top-nav">
+    <a href="#">工作台</a>
+    <a href="#" class="active">课程</a>
+    <a href="#">直播</a>
+    <a href="#">商城</a>
+    <a href="#">SCRM</a>
+    <a href="#">交易</a>
+    <a href="#">用户</a>
+    <a href="#">数据</a>
+    <a href="#">设置</a>
+    <a href="#">AI 应用</a>
+  </nav>
+  <div class="top-right">
+    <div class="ai-btn">有问题，找AI管家</div>
+    <div class="u-av">王</div>
+  </div>
+</div>
+
+<!-- 左侧一级 -->
+<div class="sl">
+  <div class="sl-group"><span>圈子</span><span>∧</span></div>
+  <a class="sl-item active">圈子管理</a>
+  <a class="sl-item">品牌小程序</a>
+  <a class="sl-item">圈子App</a>
+  <a class="sl-item">圈子设置</a>
+  <div class="sl-div"></div>
+  <div class="sl-group"><span>互动管理</span><span>∧</span></div>
+  <a class="sl-item">打卡</a>
+  <a class="sl-item">刷题本<span class="rdot"></span></a>
+  <a class="sl-item">考试</a>
+  <a class="sl-item">练习</a>
+  <a class="sl-item">作业本</a>
+  <a class="sl-item">题库</a>
+  <a class="sl-item">证书</a>
+  <div class="sl-div"></div>
+  <a class="sl-item">日历打卡</a>
+  <a class="sl-item">商品橱窗</a>
+  <a class="sl-item">问答</a>
+  <a class="sl-item">AI助理</a>
+  <div class="sl-div"></div>
+  <div style="padding:8px 16px;font-size:13px;color:#1677ff;cursor:pointer;display:flex;align-items:center;gap:4px;">知识付费 <span style="color:#aaa;font-size:11px;">∨</span></div>
+</div>
+
+<!-- 左侧二级 -->
+<div class="sr">
+  <a class="sr-item">动态</a>
+  <a class="sr-item">课程<span class="bdot"></span></a>
+  <a class="sr-item">小组</a>
+  <a class="sr-item">激励</a>
+  <a class="sr-item">成员</a>
+  <a class="sr-item">数据</a>
+  <a class="sr-item">设置</a>
+  <div class="sr-div"></div>
+  <a class="sr-item">日历打卡</a>
+  <a class="sr-item">商品橱窗</a>
+  <a class="sr-item">问答</a>
+  <a class="sr-item">AI助理</a>
+  <div class="sr-div"></div>
+  <a class="sr-item active">群聊<span class="bnew">新</span></a>
+</div>
+
+<!-- 主内容 -->
+<div class="main">
+
+  <!-- 功能介绍页 -->
+  <div class="intro-wrap">
+
+    <!-- 顶部标题 -->
+    <div class="intro-hd">
+      <div class="intro-hd-left">
+        <div class="intro-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+          </svg>
+        </div>
+        <div class="intro-hd-text">
+          <h1>圈子群聊</h1>
+          <p>为圈子打造独立聊天室，圈子成员加入后即可在群里互动交流，无需依赖任何第三方生态。</p>
+        </div>
+      </div>
+      <button class="intro-cta-btn" onclick="document.querySelector('.modal-mask').classList.add('show')">立即体验</button>
+    </div>
+
+    <!-- 功能介绍 -->
+    <div class="feat-section">
+      <div class="feat-label">功能介绍</div>
+      <div class="feat-grid">
+        <div class="feat-item">
+          <div class="feat-item-icon fi-orange">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </div>
+          <div class="feat-item-text">
+            <h4>权益解锁入口</h4>
+            <p>仅圈子成员可见群聊入口，非成员不可加入，权益与群聊天然绑定。</p>
+          </div>
+        </div>
+        <div class="feat-item">
+          <div class="feat-item-icon fi-blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          </div>
+          <div class="feat-item-text">
+            <h4>独立聊天室</h4>
+            <p>平台自建聊天室，不依赖微信或企微，数据完全掌握在商家手中。</p>
+          </div>
+        </div>
+        <div class="feat-item">
+          <div class="feat-item-icon fi-teal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div class="feat-item-text">
+            <h4>内容安全管控</h4>
+            <p>违禁词自动撤回、全员禁言、指定成员禁言，保障群内内容质量。</p>
+          </div>
+        </div>
+        <div class="feat-item">
+          <div class="feat-item-icon fi-green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </div>
+          <div class="feat-item-text">
+            <h4>群聊数据统计</h4>
+            <p>消息趋势、活跃成员排行一目了然，帮助商家持续优化运营策略。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 大标题 -->
+    <div class="big-title">为圈子成员打造专属聊天室，商家完全自主管控的私域互动空间</div>
+
+    <!-- 流程箭头 -->
+    <div class="flow-row">
+      <div class="arrow-seg a1">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+        加入圈子
+      </div>
+      <div class="arrow-seg a2">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div>
+        解锁入口
+      </div>
+      <div class="arrow-seg a3">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></div>
+        加入群聊
+      </div>
+      <div class="arrow-seg a4">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div>
+        实时互动
+      </div>
+      <div class="arrow-seg a5">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/></svg></div>
+        商家管控
+      </div>
+    </div>
+
+    <!-- 三块示意图 -->
+    <div class="diagram-row">
+
+      <!-- 用户视角 -->
+      <div style="display:flex;flex-direction:column;align-items:center;">
+        <div class="diag-user">
+          <div class="diag-user-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            用户视角
+          </div>
+          <div class="user-step">
+            <div class="user-step-num">1</div>
+            <div class="user-step-text">加入圈子成为成员</div>
+          </div>
+          <div class="user-step-arrow">↓</div>
+          <div class="user-step">
+            <div class="user-step-num">2</div>
+            <div class="user-step-text">圈子内看到群聊入口</div>
+          </div>
+          <div class="user-step-arrow">↓</div>
+          <div class="user-step">
+            <div class="user-step-num">3</div>
+            <div class="user-step-text">一键加入，开始聊天</div>
+          </div>
+          <div class="user-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 019.9-1"/></svg>
+            非成员不可见入口
+          </div>
+        </div>
+        <div class="diag-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          成员端体验
+        </div>
+      </div>
+
+      <div class="diag-mid-arrow">
+        <span>进入</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
+      </div>
+
+      <!-- 聊天室 -->
+      <div style="display:flex;flex-direction:column;align-items:center;">
+        <div class="diag-chat">
+          <div class="diag-chat-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            圈子专属聊天室
+          </div>
+          <div class="chat-bubble-wrap">
+            <div class="chat-bubble">
+              <div class="cb-av a">李</div>
+              <div class="cb-text">今天的内容太有价值了！</div>
+            </div>
+            <div class="chat-bubble right">
+              <div class="cb-av b">王</div>
+              <div class="cb-text">同感，收获很大</div>
+            </div>
+          </div>
+          <div class="chat-shield">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            违禁词自动过滤保护中
+          </div>
+        </div>
+        <div class="diag-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          平台自建 · 独立运行
+        </div>
+      </div>
+
+      <div class="diag-mid-arrow">
+        <span>管理</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
+      </div>
+
+      <!-- 商家管理台 -->
+      <div style="display:flex;flex-direction:column;align-items:center;">
+        <div class="diag-mgmt">
+          <div class="diag-mgmt-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            商家管理台
+          </div>
+          <div class="mgmt-grid">
+            <div class="mgmt-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+              <span>创建群聊</span>
+            </div>
+            <div class="mgmt-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+              <span>成员管理</span>
+            </div>
+            <div class="mgmt-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>违禁词配置</span>
+            </div>
+            <div class="mgmt-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              <span>数据统计</span>
+            </div>
+          </div>
+        </div>
+        <div class="diag-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          数据自主 · 完全可控
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- 联系弹窗 -->
+<div class="modal-mask" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal">
+
+    <div class="modal-header">
+      <div class="modal-title">
+        <div class="modal-title-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        </div>
+        开通圈子群聊
+      </div>
+      <button class="modal-close-btn" onclick="document.querySelector('.modal-mask').classList.remove('show')" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="modal-intro">
+      <h2>圈子群聊由<em>客户经理</em>为您开通</h2>
+      <p class="lede">如需开通圈子群聊功能，请通过下方任一方式联系您的专属客户经理，我们将为您提供详细的功能方案与计费说明。</p>
+    </div>
+
+    <div class="contact-grid">
+
+      <!-- 左：扫码 -->
+      <div class="contact-block">
+        <div class="cb-header">
+          <div class="cb-num qr">01</div>
+          <div class="cb-title">微信扫码沟通</div>
+        </div>
+        <div class="qr-wrap">
+          <div class="qr-frame">
+            <svg viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg">
+              <rect width="130" height="130" fill="white"/>
+              <rect x="8" y="8" width="42" height="42" rx="4" fill="none" stroke="#0d1117" stroke-width="4.5"/>
+              <rect x="17" y="17" width="24" height="24" rx="2" fill="#0d1117"/>
+              <rect x="80" y="8" width="42" height="42" rx="4" fill="none" stroke="#0d1117" stroke-width="4.5"/>
+              <rect x="89" y="17" width="24" height="24" rx="2" fill="#0d1117"/>
+              <rect x="8" y="80" width="42" height="42" rx="4" fill="none" stroke="#0d1117" stroke-width="4.5"/>
+              <rect x="17" y="89" width="24" height="24" rx="2" fill="#0d1117"/>
+              <rect x="58" y="8" width="7" height="7" fill="#0d1117"/>
+              <rect x="67" y="8" width="7" height="7" fill="#0d1117"/>
+              <rect x="58" y="17" width="7" height="7" fill="#0d1117"/>
+              <rect x="67" y="26" width="7" height="7" fill="#0d1117"/>
+              <rect x="58" y="35" width="7" height="7" fill="#0d1117"/>
+              <rect x="8" y="58" width="7" height="7" fill="#0d1117"/>
+              <rect x="17" y="67" width="7" height="7" fill="#0d1117"/>
+              <rect x="26" y="58" width="7" height="7" fill="#0d1117"/>
+              <rect x="35" y="67" width="7" height="7" fill="#0d1117"/>
+              <rect x="44" y="58" width="7" height="7" fill="#0d1117"/>
+              <rect x="58" y="58" width="18" height="18" rx="4" fill="#1472FF"/>
+              <rect x="80" y="58" width="7" height="7" fill="#0d1117"/>
+              <rect x="89" y="58" width="7" height="7" fill="#0d1117"/>
+              <rect x="98" y="58" width="7" height="7" fill="#0d1117"/>
+              <rect x="114" y="58" width="7" height="7" fill="#0d1117"/>
+              <rect x="80" y="67" width="7" height="7" fill="#0d1117"/>
+              <rect x="114" y="67" width="7" height="7" fill="#0d1117"/>
+              <rect x="80" y="80" width="7" height="7" fill="#0d1117"/>
+              <rect x="89" y="89" width="7" height="7" fill="#1472FF"/>
+              <rect x="98" y="80" width="7" height="7" fill="#1472FF"/>
+              <rect x="107" y="89" width="7" height="7" fill="#0d1117"/>
+              <rect x="114" y="80" width="7" height="7" fill="#0d1117"/>
+              <rect x="80" y="98" width="7" height="7" fill="#0d1117"/>
+              <rect x="98" y="98" width="7" height="7" fill="#0d1117"/>
+              <rect x="114" y="98" width="7" height="7" fill="#0d1117"/>
+              <rect x="89" y="107" width="7" height="7" fill="#0d1117"/>
+              <rect x="107" y="107" width="7" height="7" fill="#0d1117"/>
+              <rect x="80" y="114" width="7" height="7" fill="#0d1117"/>
+              <rect x="114" y="114" width="7" height="7" fill="#0d1117"/>
+              <rect x="58" y="80" width="7" height="7" fill="#0d1117"/>
+              <rect x="67" y="89" width="7" height="7" fill="#0d1117"/>
+              <rect x="58" y="98" width="7" height="7" fill="#0d1117"/>
+              <rect x="67" y="107" width="7" height="7" fill="#0d1117"/>
+              <rect x="58" y="114" width="7" height="7" fill="#0d1117"/>
+            </svg>
+          </div>
+          <div class="qr-info">
+            <div class="label">WECOM · 企微活码</div>
+            <div class="scan-tip">使用<strong>微信</strong>扫一扫添加</div>
+            <div class="qr-feat">
+              <svg viewBox="0 0 14 14" fill="none"><path d="M3 7.5l2.5 2.5L11 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              自动分配专属客户经理
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider-vert"></div>
+
+      <!-- 右：电话 -->
+      <div class="contact-block">
+        <div class="cb-header">
+          <div class="cb-num tel">02</div>
+          <div class="cb-title">客户经理电话直拨</div>
+        </div>
+        <div class="tel-wrap">
+          <div class="tel-row">
+            <div class="tel-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>
+            </div>
+            <div class="tel-info">
+              <div class="label">客户经理 · DIRECT LINE</div>
+              <div class="tel-number">400-928-3666</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-default" onclick="document.querySelector('.modal-mask').classList.remove('show')">关闭</button>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>
